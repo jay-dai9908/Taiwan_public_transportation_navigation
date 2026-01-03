@@ -11,7 +11,6 @@
 .mtj.tmp/
 
 # Package Files #
-*.jar
 *.war
 *.nar
 *.ear
@@ -42,4 +41,3 @@ replay_pid*
 .externalNativeBuild
 .cxx
 local.properties
-local.defaults.properties
