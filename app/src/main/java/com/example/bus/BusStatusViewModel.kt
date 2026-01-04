@@ -120,16 +120,23 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
         _searchText.value = text
     }
 
+    companion object {
+        // Extract Regex to avoid recompilation
+        private val ROUTE_NUMBER_REGEX = Regex("\\d+")
+    }
+
     private fun sortRoutes(routes: List<BusRoute>): List<BusRoute> {
-        val regex = Regex("\\d+") // 尋找第一組數字
-        return routes.sortedWith(compareBy<BusRoute> { route ->
+        // Optimization: Use Schwartzian transform to calculate sort key only once per item
+        // This avoids O(N log N) regex executions and reduces it to O(N)
+        return routes.map { route ->
             val routeName = route.routeName.zhTw ?: ""
-            val match = regex.find(routeName)
-            match?.value?.toInt() ?: Int.MAX_VALUE // 沒有數字的路線排在後面
-        }.thenBy { route ->
-            val routeName = route.routeName.zhTw ?: ""
-            routeName.any { it > '\u4E00' } // 檢查是否包含中文字元
-        })
+            val match = ROUTE_NUMBER_REGEX.find(routeName)
+            val sortKey1 = match?.value?.toInt() ?: Int.MAX_VALUE // 沒有數字的路線排在後面
+            val sortKey2 = routeName.any { it > '\u4E00' } // 檢查是否包含中文字元
+            Triple(route, sortKey1, sortKey2)
+        }.sortedWith(compareBy<Triple<BusRoute, Int, Boolean>> { it.second }
+            .thenBy { it.third }
+        ).map { it.first }
     }
 
     private fun fetchRoutesForCity(city: City) {
