@@ -835,10 +835,12 @@ fun parseRoute(route: com.google.maps.model.DirectionsRoute): List<RouteStep> {
         "Lot" to "場"
     )
 
+    val delimitersRegex = Regex("[\\s,()\\-]+")
+
     fun translate(text: String): String {
         var currentText = translationMap[text] ?: text
         if (translationMap[text] == null) {
-             val words = text.split(Regex("[\\s,()\\-]+"))
+             val words = text.split(delimitersRegex)
              currentText = words.joinToString("") { word -> translationMap[word] ?: word }
         }
         return currentText
