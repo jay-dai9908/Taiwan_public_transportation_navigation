@@ -131,6 +131,8 @@ data class AlternativeDisplayInfo(
     val validatedRouteInfo: ValidatedRouteInfo?
 )
 
+private val SPLIT_REGEX = Regex("[\\s,()\\-]+")
+
 // 提取路線名稱中的數字部分
 fun extractRouteNumber(fullRouteName: String?): String {
     if (fullRouteName.isNullOrBlank()) return ""
@@ -838,7 +840,7 @@ fun parseRoute(route: com.google.maps.model.DirectionsRoute): List<RouteStep> {
     fun translate(text: String): String {
         var currentText = translationMap[text] ?: text
         if (translationMap[text] == null) {
-             val words = text.split(Regex("[\\s,()\\-]+"))
+             val words = text.split(SPLIT_REGEX)
              currentText = words.joinToString("") { word -> translationMap[word] ?: word }
         }
         return currentText

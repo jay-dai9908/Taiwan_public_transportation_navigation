@@ -73,6 +73,10 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
     private val _selectedRouteInfo = MutableStateFlow<SelectedRoute?>(null)
     val selectedRouteInfo: StateFlow<SelectedRoute?> = _selectedRouteInfo.asStateFlow()
 
+    companion object {
+        private val ROUTE_NUMBER_REGEX = Regex("\\d+")
+    }
+
     // 當使用者點擊列表中的路線時呼叫
     fun onRouteSelected(cityTdxName: String, routeName: String, initialDirection: Int?) {
         _selectedRouteInfo.value = SelectedRoute(cityTdxName, routeName, initialDirection)
@@ -121,10 +125,9 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun sortRoutes(routes: List<BusRoute>): List<BusRoute> {
-        val regex = Regex("\\d+") // 尋找第一組數字
         return routes.sortedWith(compareBy<BusRoute> { route ->
             val routeName = route.routeName.zhTw ?: ""
-            val match = regex.find(routeName)
+            val match = ROUTE_NUMBER_REGEX.find(routeName)
             match?.value?.toInt() ?: Int.MAX_VALUE // 沒有數字的路線排在後面
         }.thenBy { route ->
             val routeName = route.routeName.zhTw ?: ""
