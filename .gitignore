@@ -43,3 +43,5 @@ replay_pid*
 .cxx
 local.properties
 local.defaults.properties
+android-sdk/
+gradle-dist/
