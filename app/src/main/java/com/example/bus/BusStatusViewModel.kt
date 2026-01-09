@@ -83,6 +83,11 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
         _selectedRouteInfo.value = null
     }
 
+    companion object {
+        // Hoisting Regex to avoid recompilation (Performance improvement)
+        private val DIGIT_REGEX = Regex("\\d+")
+    }
+
     private var userHasManuallySelectedCity = false
 
     init {
@@ -121,10 +126,9 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun sortRoutes(routes: List<BusRoute>): List<BusRoute> {
-        val regex = Regex("\\d+") // 尋找第一組數字
         return routes.sortedWith(compareBy<BusRoute> { route ->
             val routeName = route.routeName.zhTw ?: ""
-            val match = regex.find(routeName)
+            val match = DIGIT_REGEX.find(routeName)
             match?.value?.toInt() ?: Int.MAX_VALUE // 沒有數字的路線排在後面
         }.thenBy { route ->
             val routeName = route.routeName.zhTw ?: ""
