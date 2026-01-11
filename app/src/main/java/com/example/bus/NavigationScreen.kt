@@ -807,6 +807,8 @@ suspend fun getDirections(geoApiContext: GeoApiContext, start: com.google.maps.m
     }
 }
 
+private val SPLIT_REGEX = Regex("[\\s,()\\-]+")
+
 fun parseRoute(route: com.google.maps.model.DirectionsRoute): List<RouteStep> {
     val steps = mutableListOf<RouteStep>()
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
@@ -838,7 +840,7 @@ fun parseRoute(route: com.google.maps.model.DirectionsRoute): List<RouteStep> {
     fun translate(text: String): String {
         var currentText = translationMap[text] ?: text
         if (translationMap[text] == null) {
-             val words = text.split(Regex("[\\s,()\\-]+"))
+             val words = text.split(SPLIT_REGEX)
              currentText = words.joinToString("") { word -> translationMap[word] ?: word }
         }
         return currentText
