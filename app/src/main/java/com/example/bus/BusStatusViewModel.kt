@@ -32,6 +32,10 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
     private val json = Json { ignoreUnknownKeys = true }
     private val cacheDir = File(application.cacheDir, "route_cache").apply { mkdirs() }
 
+    companion object {
+        private val NUMBER_REGEX = Regex("\\d+")
+    }
+
     val cities: List<City> = listOf(
         City("台北市", "Taipei"),
         City("新北市", "NewTaipei"),
@@ -121,10 +125,9 @@ class BusStatusViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun sortRoutes(routes: List<BusRoute>): List<BusRoute> {
-        val regex = Regex("\\d+") // 尋找第一組數字
         return routes.sortedWith(compareBy<BusRoute> { route ->
             val routeName = route.routeName.zhTw ?: ""
-            val match = regex.find(routeName)
+            val match = NUMBER_REGEX.find(routeName)
             match?.value?.toInt() ?: Int.MAX_VALUE // 沒有數字的路線排在後面
         }.thenBy { route ->
             val routeName = route.routeName.zhTw ?: ""
