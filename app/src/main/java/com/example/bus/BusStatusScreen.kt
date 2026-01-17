@@ -27,6 +27,11 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -134,6 +139,13 @@ fun BusStatusScreen(
                             onValueChange = { viewModel.onSearchTextChanged(it) },
                             label = { Text("搜尋路線") },
                             modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                if (searchText.isNotEmpty()) {
+                                    IconButton(onClick = { viewModel.onSearchTextChanged("") }) {
+                                        Icon(Icons.Filled.Clear, contentDescription = "清除搜尋")
+                                    }
+                                }
+                            },
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color.White
@@ -147,28 +159,38 @@ fun BusStatusScreen(
                         CircularProgressIndicator()
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        items(filteredRoutes) { route ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.onRouteSelected(
-                                            cityTdxName = selectedCity.tdxName,
-                                            routeName = route.routeName.zhTw ?: "",
-                                            initialDirection = 0 // Default to direction 0
-                                        )
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                    if (filteredRoutes.isEmpty() && searchText.isNotBlank()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Filled.Info, contentDescription = null, tint = Color.Gray)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("找不到相符的路線", color = Color.Gray)
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            items(filteredRoutes) { route ->
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            viewModel.onRouteSelected(
+                                                cityTdxName = selectedCity.tdxName,
+                                                routeName = route.routeName.zhTw ?: "",
+                                                initialDirection = 0 // Default to direction 0
+                                            )
+                                        }
                                 ) {
-                                    Text(route.routeName.zhTw ?: "", modifier = Modifier.weight(1f))
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(route.routeName.zhTw ?: "", modifier = Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
