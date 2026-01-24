@@ -33,6 +33,8 @@ class RouteStopsViewModel : ViewModel() {
 
     companion object {
         private const val UPDATE_INTERVAL_MS = 30000L // 30 seconds
+        // Hoist Regex to avoid compilation in loop (Performance optimization)
+        private val SPACE_REGEX = Regex("\\s+")
     }
 
     // 靜態資料
@@ -237,7 +239,7 @@ class RouteStopsViewModel : ViewModel() {
             val content = lineString.substringAfter('(').substringBeforeLast(')').trim()
             val pairs = content.split(',')
             for (pair in pairs) {
-                val lonLat = pair.trim().split(Regex("\\s+"))
+                val lonLat = pair.trim().split(SPACE_REGEX)
                 if (lonLat.size == 2) {
                     try {
                         val lon = lonLat[0].toDouble()
