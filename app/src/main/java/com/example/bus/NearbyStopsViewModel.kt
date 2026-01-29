@@ -168,39 +168,41 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
                 Log.i(TAG, "Loaded ${allStationsInCity.size} total stations for ${city.tdxName}.")
 
                 val radius = 500
-                val nearbyStationsList = allStationsInCity.filter { station ->
-                    val stationLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
+                // ⚡ Bolt Optimization: Use Location.distanceBetween with reused array to avoid excessive object creation
+                val distanceResults = FloatArray(1)
+
+                val nearbyPairs = allStationsInCity.mapNotNull { station ->
+                    Location.distanceBetween(
+                        userLocation.latitude, userLocation.longitude,
+                        station.stationPosition.positionLat, station.stationPosition.positionLon,
+                        distanceResults
+                    )
+                    val distance = distanceResults[0]
+                    if (distance <= radius) {
+                        station to distance
+                    } else {
+                        null
                     }
-                    userLocation.distanceTo(stationLocation) <= radius
-                }
-                Log.i(TAG, "Filtered to ${nearbyStationsList.size} stations within ${radius}m.")
-
-                val sortedNearbyStations = nearbyStationsList.sortedBy { station ->
-                    val stopLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
-                    }
-                    userLocation.distanceTo(stopLocation)
                 }
 
-                _nearbyStations.value = sortedNearbyStations
+                Log.i(TAG, "Filtered to ${nearbyPairs.size} stations within ${radius}m.")
 
-                val groupedStations = sortedNearbyStations
-                    .groupBy { it.stationName.zhTw ?: "未知站牌" }
-                    .map { (name, stationsInGroup) ->
-                        val closestStationInGroup = stationsInGroup.minByOrNull { station ->
-                            val stationLoc = Location("").apply {
-                                latitude = station.stationPosition.positionLat
-                                longitude = station.stationPosition.positionLon
-                            }
-                            userLocation.distanceTo(stationLoc)
-                        }
+                // Sort by the pre-calculated distance
+                val sortedPairs = nearbyPairs.sortedBy { it.second }
+
+                _nearbyStations.value = sortedPairs.map { it.first }
+
+                val groupedStations = sortedPairs
+                    .groupBy { it.first.stationName.zhTw ?: "未知站牌" }
+                    .map { (name, pairsInGroup) ->
+                        // Re-use pre-calculated distance to find closest station
+                        val closestPairInGroup = pairsInGroup.minByOrNull { it.second }
+                        val stations = pairsInGroup.map { it.first }
+
                         GroupedNearbyStation(
                             stationName = name,
-                            stations = stationsInGroup,
-                            closestStationIdBasedOnLastSearch = closestStationInGroup?.stationID ?: stationsInGroup.first().stationID
+                            stations = stations,
+                            closestStationIdBasedOnLastSearch = closestPairInGroup?.first?.stationID ?: stations.first().stationID
                         )
                     }
 
