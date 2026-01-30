@@ -168,21 +168,24 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
                 Log.i(TAG, "Loaded ${allStationsInCity.size} total stations for ${city.tdxName}.")
 
                 val radius = 500
+                val results = FloatArray(1)
                 val nearbyStationsList = allStationsInCity.filter { station ->
-                    val stationLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
-                    }
-                    userLocation.distanceTo(stationLocation) <= radius
+                    Location.distanceBetween(
+                        userLocation.latitude, userLocation.longitude,
+                        station.stationPosition.positionLat, station.stationPosition.positionLon,
+                        results
+                    )
+                    results[0] <= radius
                 }
                 Log.i(TAG, "Filtered to ${nearbyStationsList.size} stations within ${radius}m.")
 
                 val sortedNearbyStations = nearbyStationsList.sortedBy { station ->
-                    val stopLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
-                    }
-                    userLocation.distanceTo(stopLocation)
+                    Location.distanceBetween(
+                        userLocation.latitude, userLocation.longitude,
+                        station.stationPosition.positionLat, station.stationPosition.positionLon,
+                        results
+                    )
+                    results[0]
                 }
 
                 _nearbyStations.value = sortedNearbyStations
@@ -191,11 +194,12 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
                     .groupBy { it.stationName.zhTw ?: "未知站牌" }
                     .map { (name, stationsInGroup) ->
                         val closestStationInGroup = stationsInGroup.minByOrNull { station ->
-                            val stationLoc = Location("").apply {
-                                latitude = station.stationPosition.positionLat
-                                longitude = station.stationPosition.positionLon
-                            }
-                            userLocation.distanceTo(stationLoc)
+                            Location.distanceBetween(
+                                userLocation.latitude, userLocation.longitude,
+                                station.stationPosition.positionLat, station.stationPosition.positionLon,
+                                results
+                            )
+                            results[0]
                         }
                         GroupedNearbyStation(
                             stationName = name,
@@ -266,15 +270,9 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
     // --- 方位角計算 ---
     // 計算兩個地點之間的方位角
     private fun calculateBearing(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
-        val startLocation = Location("").apply {
-            latitude = lat1
-            longitude = lon1
-        }
-        val endLocation = Location("").apply {
-            latitude = lat2
-            longitude = lon2
-        }
-        var bearing = startLocation.bearingTo(endLocation)
+        val results = FloatArray(2)
+        Location.distanceBetween(lat1, lon1, lat2, lon2, results)
+        var bearing = results[1]
         if (bearing < 0) {
             bearing += 360
         }
