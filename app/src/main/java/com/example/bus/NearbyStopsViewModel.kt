@@ -168,39 +168,37 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
                 Log.i(TAG, "Loaded ${allStationsInCity.size} total stations for ${city.tdxName}.")
 
                 val radius = 500
-                val nearbyStationsList = allStationsInCity.filter { station ->
-                    val stationLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
-                    }
-                    userLocation.distanceTo(stationLocation) <= radius
-                }
-                Log.i(TAG, "Filtered to ${nearbyStationsList.size} stations within ${radius}m.")
+                // Bolt Optimization: Reuse FloatArray for distance calculations to avoid Location object allocation
+                val results = FloatArray(1)
 
-                val sortedNearbyStations = nearbyStationsList.sortedBy { station ->
-                    val stopLocation = Location("").apply {
-                        latitude = station.stationPosition.positionLat
-                        longitude = station.stationPosition.positionLon
-                    }
-                    userLocation.distanceTo(stopLocation)
+                // Calculate distance once, filter, and map to Pair<Station, Distance>
+                val nearbyStationsWithDist = allStationsInCity.mapNotNull { station ->
+                    Location.distanceBetween(
+                        userLocation.latitude, userLocation.longitude,
+                        station.stationPosition.positionLat, station.stationPosition.positionLon,
+                        results
+                    )
+                    val distance = results[0]
+                    if (distance <= radius) station to distance else null
                 }
+
+                Log.i(TAG, "Filtered to ${nearbyStationsWithDist.size} stations within ${radius}m.")
+
+                // Sort by pre-calculated distance
+                val sortedNearbyStations = nearbyStationsWithDist.sortedBy { it.second }.map { it.first }
 
                 _nearbyStations.value = sortedNearbyStations
 
                 val groupedStations = sortedNearbyStations
                     .groupBy { it.stationName.zhTw ?: "未知站牌" }
                     .map { (name, stationsInGroup) ->
-                        val closestStationInGroup = stationsInGroup.minByOrNull { station ->
-                            val stationLoc = Location("").apply {
-                                latitude = station.stationPosition.positionLat
-                                longitude = station.stationPosition.positionLon
-                            }
-                            userLocation.distanceTo(stationLoc)
-                        }
+                        // stationsInGroup preserves order from sortedNearbyStations, so the first one is the closest
+                        val closestStationInGroup = stationsInGroup.first()
+
                         GroupedNearbyStation(
                             stationName = name,
                             stations = stationsInGroup,
-                            closestStationIdBasedOnLastSearch = closestStationInGroup?.stationID ?: stationsInGroup.first().stationID
+                            closestStationIdBasedOnLastSearch = closestStationInGroup.stationID
                         )
                     }
 
@@ -266,15 +264,10 @@ class NearbyStopsViewModel(application: Application) : AndroidViewModel(applicat
     // --- 方位角計算 ---
     // 計算兩個地點之間的方位角
     private fun calculateBearing(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
-        val startLocation = Location("").apply {
-            latitude = lat1
-            longitude = lon1
-        }
-        val endLocation = Location("").apply {
-            latitude = lat2
-            longitude = lon2
-        }
-        var bearing = startLocation.bearingTo(endLocation)
+        // Bolt Optimization: Reuse FloatArray for distance/bearing calculations to avoid Location object allocation
+        val results = FloatArray(2)
+        Location.distanceBetween(lat1, lon1, lat2, lon2, results)
+        var bearing = results[1]
         if (bearing < 0) {
             bearing += 360
         }
